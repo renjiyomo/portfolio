@@ -1,0 +1,33 @@
+<div id="fig-studio">
+  <header class="avatar-heading">
+    <h1>Fig</h1>
+    <span class="text-small text-muted">1.19 m</span>
+  </header>
+  <div class="avatar-stage cursor-interaction" data-stage>
+    <p class="text-muted" data-fallback role="status">Preparing the 3D avatar…</p>
+    <span class="avatar-stage-note text-small text-muted">Drag to orbit</span>
+    <span class="avatar-state text-small" data-state aria-live="polite">Idle</span>
+  </div>
+  <div class="viz-controls avatar-actions" role="group" aria-label="Movement previews">
+    <button class="btn" type="button" data-action="walk">Walk</button>
+    <button class="btn" type="button" data-action="run">Run</button>
+    <button class="btn btn-primary" type="button" data-action="jump">Jump</button>
+    <button class="btn" type="button" data-action="wave">Wave</button>
+    <button class="btn" type="button" data-action="cheer">Cheer</button>
+    <button class="btn" type="button" data-action="bow">Bow</button>
+  </div>
+  <p class="text-small text-muted">WASD or arrow keys to move · Shift to run · Space to jump</p>
+</div>
+<style>
+  #fig-studio { display: grid; gap: calc(var(--font-size-base) * .65); min-width: 0; }
+  #fig-studio .avatar-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: calc(var(--font-size-base) * .65); }
+  #fig-studio .avatar-heading h1 { margin: 0; }
+  #fig-studio .avatar-stage { height: 416px; min-width: 0; isolation: isolate; position: relative; overflow: hidden; touch-action: none; }
+  #fig-studio canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #fig-studio [data-fallback] { position: absolute; inset: 50% 12px auto; text-align: center; }
+  #fig-studio .avatar-stage-note, #fig-studio .avatar-state { position: absolute; z-index: 1; pointer-events: none; bottom: 12px; }
+  #fig-studio .avatar-stage-note { right: 13px; }
+  #fig-studio .avatar-state { left: 13px; color: var(--foreground); }
+  #fig-studio .avatar-actions { gap: calc(var(--font-size-base) * .4); }
+  @media (max-width: 460px) { #fig-studio .avatar-stage { height: 345px; } }
+</style>

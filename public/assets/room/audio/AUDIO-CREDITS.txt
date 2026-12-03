@@ -1,0 +1,14 @@
+Santa flyby audio
+
+SantaClaus_HoHoHo.wav by Bollenator. The selected take was trimmed and
+equalized. https://freesound.org/people/Bollenator/sounds/325180/
+
+The Bells of Santa Claus by BrianJamesLong. A short excerpt was mixed under
+the voice and faded in and out. https://freesound.org/people/BrianJamesLong/sounds/330415/
+
+Both recordings were released under CC0 1.0.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Evening Light is an original room score synthesized from the notes and
+oscillators in tools/room-viewer/render-room-music.py. It uses no recordings
+or samples. Weather and interface effects are synthesized by room-audio.js.

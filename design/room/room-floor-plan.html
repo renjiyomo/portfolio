@@ -1,0 +1,212 @@
+<section id="portfolio-room-plan" aria-labelledby="portfolio-room-plan-title">
+  <h2 id="portfolio-room-plan-title">Room floor plan</h2>
+  <div class="viz-row" role="group" aria-label="Season">
+    <button class="btn" type="button" aria-pressed="false" data-season="everyday">Everyday</button>
+    <button class="btn" type="button" aria-pressed="true" data-season="christmas">Christmas</button>
+  </div>
+  <svg role="img" aria-labelledby="room-drawing-title room-drawing-description">
+    <title id="room-drawing-title">Top-down view of the proposed bedroom</title>
+    <desc id="room-drawing-description"></desc>
+    <defs>
+      <marker id="room-route-arrow" orient="auto" markerUnits="userSpaceOnUse"
+              refX="7" refY="5" markerWidth="10" markerHeight="10">
+        <path d="M1 1 L7 5 L1 9" fill="none" stroke="var(--room-route)" stroke-width="1.5"
+              stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+    </defs>
+    <g data-plan-drawing></g>
+  </svg>
+  <p class="text-small text-muted" data-season-note aria-live="polite"></p>
+</section>
+<style>
+  #portfolio-room-plan {
+    --room-edge: color-mix(in srgb, var(--foreground) 52%, var(--background));
+    --room-quiet: color-mix(in srgb, var(--foreground) 17%, var(--background));
+    --room-floor: color-mix(in srgb, var(--foreground) 3%, var(--background));
+    --room-route: color-mix(in srgb, var(--primary) 74%, var(--foreground));
+    --room-bed: color-mix(in srgb, var(--green, var(--primary)) 18%, var(--background));
+    --room-tree: color-mix(in srgb, var(--green, var(--primary)) 36%, var(--background));
+    --room-portal: color-mix(in srgb, var(--purple, var(--primary)) 68%, var(--foreground));
+    color: var(--foreground);
+  }
+  #portfolio-room-plan .viz-row {
+    justify-content: flex-start;
+    margin-top: calc(var(--font-size-base) * .5);
+  }
+  #portfolio-room-plan svg {
+    display: block;
+    width: 100%;
+    max-width: 600px;
+    margin: calc(var(--font-size-base) * .5) auto 0;
+  }
+  #portfolio-room-plan text { fill: var(--foreground); }
+  #portfolio-room-plan .dimension-label { fill: var(--muted-foreground); }
+  #portfolio-room-plan .floor { fill: var(--room-floor); }
+  #portfolio-room-plan .dimension { stroke: var(--room-edge); }
+  #portfolio-room-plan .wall { stroke: var(--foreground); stroke-width: 3; }
+  #portfolio-room-plan .slat { stroke: var(--room-edge); stroke-width: 1.4; }
+  #portfolio-room-plan .window { stroke: var(--room-edge); stroke-width: 5; }
+  #portfolio-room-plan .portal { stroke: var(--room-portal); stroke-width: 5; }
+  #portfolio-room-plan .open-edge { stroke: var(--room-edge); stroke-dasharray: 4 5; }
+  #portfolio-room-plan .plank { stroke: var(--room-quiet); stroke-opacity: .47; }
+  #portfolio-room-plan .furniture {
+    fill: var(--background);
+    stroke: var(--room-edge);
+    stroke-width: 1.2;
+  }
+  #portfolio-room-plan .blanket { fill: var(--room-bed); stroke: var(--room-edge); }
+  #portfolio-room-plan .tree { fill: var(--room-tree); stroke: var(--room-edge); }
+  #portfolio-room-plan .seasonal {
+    fill: var(--room-bed);
+    fill-opacity: .5;
+    stroke: var(--room-edge);
+    stroke-dasharray: 4 4;
+  }
+  #portfolio-room-plan .route {
+    fill: none;
+    stroke: var(--room-route);
+    stroke-width: 1.8;
+    stroke-dasharray: 4 5;
+    stroke-linecap: round;
+  }
+  #portfolio-room-plan .spawn { fill: var(--background); stroke: var(--room-route); stroke-width: 1.7; }
+  #portfolio-room-plan .chair-position { fill: none; stroke: var(--room-edge); stroke-dasharray: 3 4; }
+  #portfolio-room-plan [data-season-note] { margin-top: calc(var(--font-size-base) * .25); }
+</style>
+<script>
+{
+  const plan = document.getElementById("portfolio-room-plan");
+  const svg = plan.querySelector("svg");
+  const drawing = plan.querySelector("[data-plan-drawing]");
+  const description = plan.querySelector("desc");
+  const note = plan.querySelector("[data-season-note]");
+  const buttons = plan.querySelectorAll("[data-season]");
+  const namespace = "http://www.w3.org/2000/svg";
+  const widthMeters = 5.4;
+  const depthMeters = 4.4;
+  const svgText = "text-small";
+  let season = "christmas";
+
+  function render() {
+    const width = svg.getBoundingClientRect().width;
+    if (width === 0) return;
+    const marginX = 39;
+    const marginY = 55;
+    const scale = (width - marginX - 12) / widthMeters;
+    const x = meters => marginX + meters * scale;
+    const y = meters => marginY + meters * scale;
+    const height = y(depthMeters) + 29;
+    const christmas = season === "christmas";
+    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    svg.setAttribute("height", height);
+    drawing.replaceChildren();
+
+    function mark(tag, attributes, className, value) {
+      const element = document.createElementNS(namespace, tag);
+      for (const [name, attribute] of Object.entries(attributes)) element.setAttribute(name, attribute);
+      if (className) element.setAttribute("class", className);
+      if (value) element.textContent = value;
+      drawing.append(element);
+      return element;
+    }
+    function line(x1, y1, x2, y2, className) {
+      return mark("line", { x1: x(x1), y1: y(y1), x2: x(x2), y2: y(y2) }, className);
+    }
+    function rect(left, top, span, depth, className, radius = 0) {
+      return mark("rect", { x: x(left), y: y(top), width: span * scale, height: depth * scale, rx: radius }, className);
+    }
+    function circle(left, top, radius, className) {
+      return mark("circle", { cx: x(left), cy: y(top), r: radius * scale }, className);
+    }
+    function label(text, left, top, anchor = "middle", dimension = false) {
+      return mark("text", { x: x(left), y: y(top), "text-anchor": anchor }, dimension ? `${svgText} dimension-label` : svgText, text);
+    }
+
+    rect(0, 0, widthMeters, depthMeters, "floor");
+    for (let row = 1; row < 22; row++) line(0, row * .2, widthMeters, row * .2, "plank");
+    line(0, 0, 3.8, 0, "wall");
+    line(4.9, 0, widthMeters, 0, "wall");
+    line(0, 0, 0, depthMeters, "wall");
+    for (let slat = 1; slat < 34; slat++) line(0, slat * .13, .10, slat * .13, "slat");
+    line(widthMeters, 0, widthMeters, depthMeters, "open-edge");
+    line(0, depthMeters, widthMeters, depthMeters, "open-edge");
+    line(1.25, 0, 2.35, 0, "window");
+    line(3.8, 0, 4.9, 0, "portal");
+    line(4.9, 0, 5.276, 1.034, "wall");
+    circle(4.9, 0, .041, "spawn");
+
+    const dimensionsY = -35 / scale;
+    const dimensionsX = -17 / scale;
+    line(0, dimensionsY, widthMeters, dimensionsY, "dimension");
+    line(0, dimensionsY - .055, 0, dimensionsY + .055, "dimension");
+    line(widthMeters, dimensionsY - .055, widthMeters, dimensionsY + .055, "dimension");
+    label("5.4 m", widthMeters / 2, dimensionsY - 5 / scale, "middle", true);
+    line(dimensionsX, 0, dimensionsX, depthMeters, "dimension");
+    line(dimensionsX - .055, 0, dimensionsX + .055, 0, "dimension");
+    line(dimensionsX - .055, depthMeters, dimensionsX + .055, depthMeters, "dimension");
+    const depth = label("4.4 m", dimensionsX, depthMeters / 2, "middle", true);
+    depth.setAttribute("transform", `rotate(-90 ${x(dimensionsX)} ${y(depthMeters / 2)})`);
+    depth.setAttribute("dy", "-4");
+    label("Window", 1.8, -9 / scale);
+    label("Portal", 4.35, -9 / scale);
+
+    rect(.15, .55, .65, 1.50, "furniture", 3);
+    rect(.28, .94, .12, .44, "furniture", 1);
+    rect(.49, .99, .14, .34, "blanket", 1);
+    circle(.57, .85, .057, "furniture");
+    rect(.77, 1.11, .50, .48, "furniture", 5);
+    rect(1.27, 1.11, .46, .48, "chair-position", 5);
+    label("Desk", 1.02, .91, "start");
+
+    rect(.15, 2.75, 2.10, 1.01, "furniture", 4);
+    line(.20, 2.75, .20, 3.76, "wall");
+    rect(.32, 2.91, .39, .68, "furniture", 3);
+    rect(.79, 2.80, 1.39, .91, "blanket", 3);
+    label("Single bed", 1.19, 2.62);
+
+    rect(2.48, .12, 1, 1.05, "seasonal", 5);
+    if (christmas) {
+      circle(2.96, .59, .39, "tree");
+      circle(2.96, .59, .25, "tree");
+      circle(2.96, .59, .09, "furniture");
+      rect(3.18, .79, .18, .22, "furniture", 1);
+      rect(2.99, .91, .17, .17, "furniture", 1);
+    }
+    label(christmas ? "Christmas tree" : "Seasonal nook", 2.98, 1.47);
+
+    circle(4.81, 3.78, .32, "blanket");
+    circle(4.81, 3.78, .19, "furniture");
+    label("Pet bed", 4.81, 4.30);
+
+    mark("path", {
+      d: `M${x(3.15)} ${y(3.82)} C${x(3.53)} ${y(3.29)} ${x(4.35)} ${y(3.25)} ${x(4.35)} ${y(2.62)} V${y(.22)}`,
+      "marker-end": "url(#room-route-arrow)"
+    }, "route");
+    circle(3.15, 3.82, .076, "spawn");
+    label("Avatar start", 3.15, 4.15);
+    label("1.4 m clear approach", 4.15, 2.11, "end");
+    label("Open camera edge", widthMeters / 2, depthMeters + 19 / scale, "middle", true);
+  }
+
+  function selectSeason(nextSeason, save) {
+    season = nextSeason === "everyday" ? "everyday" : "christmas";
+    const christmas = season === "christmas";
+    for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.season === season));
+    note.textContent = christmas
+      ? "Tree and gifts share a 1.0 × 1.05 m nook beside the window."
+      : "The nook is open for the next seasonal display.";
+    description.textContent = `A 5.4 by 4.4 meter bedroom. Desk and single bed sit against the left slat wall. The back wall has a window and a portal with the door parked to the right. ${note.textContent} A dashed route leads from the avatar starting point to the portal. The chair pull-out and pet bed sit to either side of the main route.`;
+    render();
+    if (save) window.openai?.setWidgetState?.({ modelContent: { season } })?.catch(() => {});
+  }
+
+  for (const button of buttons) {
+    button.addEventListener("click", () => selectSeason(button.dataset.season, true));
+  }
+  window.addEventListener("openai:set_globals", event => {
+    selectSeason(event.detail?.globals?.widgetState?.modelContent?.season, false);
+  });
+  selectSeason(window.openai?.widgetState?.modelContent?.season, false);
+  new ResizeObserver(render).observe(plan);
+}
+</script>

@@ -1,0 +1,10 @@
+{
+  "name": "portfolio-room-viewer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild room-viewer=viewer.js character-studio=character-studio.js --bundle --format=esm --target=es2020 --minify --legal-comments=eof --entry-names=[name].min --outdir=../../public/assets/js"
+  },
+  "dependencies": { "three": "0.170.0" },
+  "devDependencies": { "esbuild": "0.25.12" }
+}

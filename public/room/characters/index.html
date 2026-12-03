@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f2e9">
+  <title>Blossom · Character studio | Mark Erick Serrano</title>
+  <meta name="description" content="Meet Blossom, a rose moth for the Christmas room. Try her movements, see her beside Coda, or explore the room with her.">
+  <link rel="icon" href="../../assets/images/dark-profile-BW.jpg" type="image/jpeg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap">
+  <link rel="stylesheet" href="../../assets/css/character-studio.css">
+  <script type="module" src="../../assets/js/character-studio.min.js"></script>
+</head>
+<body>
+  <div class="sheet">
+    <header class="masthead"><a href="../"><span aria-hidden="true">←</span> The Christmas room</a><span>Character studio</span></header>
+    <main>
+      <section class="stage" aria-label="Interactive character preview">
+        <div id="viewport" tabindex="0" aria-label="3D turntable. Drag or use the left and right arrow keys to rotate."></div>
+        <p class="load" id="load" role="status">Preparing Blossom…</p>
+        <div class="stage-tools">
+          <div class="angle" role="group" aria-label="Camera angle">
+            <button type="button" data-view="front" aria-pressed="true">Front</button><button type="button" data-view="back" aria-pressed="false">Back</button>
+          </div>
+          <label class="companion"><input type="checkbox" id="companion"><span class="switch" aria-hidden="true"></span>Show Coda</label>
+        </div>
+        <span class="gesture">Drag to rotate</span>
+      </section>
+      <section class="profile" aria-labelledby="blossom-name">
+        <div class="identity"><span class="species">Rose moth <span aria-hidden="true"> / </span> She / her</span><h1 id="blossom-name">Blossom</h1></div>
+        <p class="story">A petal collar frames her face, and two pairs of patterned wings open when she jumps.</p>
+        <div class="design-group"><h2>Her palette</h2>
+          <ul class="palette">
+            <li><i class="raspberry"></i>Raspberry</li><li><i class="rose"></i>Rose</li><li><i class="cream"></i>Petal cream</li><li><i class="plum"></i>Plum</li>
+          </ul>
+        </div>
+        <div class="design-group actions"><h2>Try a movement</h2>
+          <div role="group" aria-label="Blossom’s movements"><button type="button" data-act="walk" aria-pressed="false">Walk</button><button type="button" data-act="jump">Jump</button><button type="button" data-act="wave">Wave</button></div>
+          <a class="room-entry" href="../?avatar=blossom">Use Blossom in the room <span aria-hidden="true">→</span></a>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
