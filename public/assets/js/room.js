@@ -34,28 +34,34 @@ let loading;
 let visiting=false;
 let visitTimer=0;
 let roomTimer=0;
-const settings={place:'lake',season:'autumn',weather:'auto',running:true,guides:true};
+const settings={place:'ocean',season:'spring',weather:'snow',running:true,guides:true};
 const isCharacter=id=>[...character.options].some(option=>option.value===id);
 
 try {
   const saved=JSON.parse(localStorage.getItem('room-experience'));
   if (saved) {
-    if ([...place.options].some(o=>o.value===saved.place)) settings.place=saved.place;
+    // The old format also stored implicit defaults on unrelated changes.
+    // Apply the new opening scene once, then restore deliberate scene choices.
+    const scene=saved.scene;
+    if (scene) {
+      if ([...place.options].some(o=>o.value===scene.place)) settings.place=scene.place;
+      if ([...season.options].some(o=>o.value===scene.season)) settings.season=scene.season;
+      if ([...weather.options].some(o=>o.value===scene.weather)) settings.weather=scene.weather;
+    }
     if ([...quality.options].some(o=>o.value===saved.quality)) quality.value=saved.quality;
     if (isCharacter(saved.avatar)) character.value=saved.avatar;
-    if ([...season.options].some(o=>o.value===saved.season)) settings.season=saved.season;
     if (typeof saved.guides==='boolean') settings.guides=saved.guides;
     sound.checked=saved.sound!==false;
     music.checked=saved.music===true;
   }
 } catch {}
-let currentHour=sunsetHours[settings.season];
+let currentHour=22;
 const audio=createRoomAudio(sound,music);
 
 function savePreferences() {
-  const {place,season,guides}=settings;
+  const {place,season,weather,guides}=settings;
   try { localStorage.setItem('room-experience',JSON.stringify({
-    place,season,guides,quality:quality.value,avatar:character.value,sound:sound.checked,music:music.checked,
+    scene:{place,season,weather},guides,quality:quality.value,avatar:character.value,sound:sound.checked,music:music.checked,
   })); } catch {}
 }
 const entry=new URL(window.location.href);
@@ -165,8 +171,6 @@ function setSky(change) {
   const {hour,...options}=change;
   if (hour!==undefined) currentHour=hour;
   Object.assign(settings,options);
-  if (change.weather==='snow') settings.season='winter';
-  if (change.season && change.season!=='winter' && settings.weather==='snow') settings.weather='auto';
   setWorldControls();
   viewer?.setWorld({...settings,...(change.hour===undefined ? {} : {hour})});
   savePreferences();

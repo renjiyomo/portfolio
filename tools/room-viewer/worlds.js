@@ -24,13 +24,13 @@ const seasons={
 };
 
 export function worldSettings(input={}) {
-  const season=Object.hasOwn(seasons,input.season) ? input.season : 'autumn';
-  const weather=Object.hasOwn(climate,input.weather) ? input.weather : 'auto';
+  const season=Object.hasOwn(seasons,input.season) ? input.season : 'spring';
+  const weather=input.weather==='auto' || Object.hasOwn(climate,input.weather) ? input.weather : 'snow';
   return {
-    season:weather==='snow' ? 'winter' : season,
-    place:placeIds.includes(input.place) ? input.place : 'lake',
+    season,
+    place:placeIds.includes(input.place) ? input.place : 'ocean',
     weather,
-    hour:Number.isFinite(input.hour) ? euclideanModulo(input.hour,24) : 17.65,
+    hour:Number.isFinite(input.hour) ? euclideanModulo(input.hour,24) : 22,
     running:input.running!==false,
     guides:input.guides!==false,
   };

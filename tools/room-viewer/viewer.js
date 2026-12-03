@@ -11,7 +11,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 
 const vector = (x, y, z) => new THREE.Vector3(x,y,z);
-const overviewLabel='Interactive Christmas room. Click or tap room objects to interact. Drag to orbit, Shift-drag to pan, or pinch to zoom. Arrow keys orbit, Shift and arrows pan, plus or minus zoom, and Home resets.';
+const overviewLabel='Mark Erick’s interactive 3D studio. Click or tap room objects to interact. Drag to orbit, Shift-drag to pan, or pinch to zoom. Arrow keys orbit, Shift and arrows pan, plus or minus zoom, and Home resets.';
 const visitLabel=name=>`Play as ${name}. Drag to look around. Use WASD or arrows to move, Shift to run, Space to jump, E to interact, and Escape to exit play.`;
 const lightingNames={master:'All room lights',bedside:'Bedside light',desk:'Desk light',lounge:'Lounge lamp',tree:'Tree lights'};
 const graphics = {
@@ -227,12 +227,16 @@ function studioLights(scene) {
       windowLight.intensity=.26+day*(2.7-1.82*cloud)+moonVisible*.20+lightning*2.8;
       const direct=THREE.MathUtils.smoothstep(altitude,-.015,.36)*(1-cloud*.97);
       const moonIntensity=moonVisible*(1-day)*(1-cloud)*.13;
+      // The room's contact shadows and lamps carry the night scene. Reserve
+      // the dynamic shadow pass and its per-pixel filtering for direct sun.
+      key.castShadow=direct>.028;
       direction.copy(direct>.015 ? sun.value : moon.value);
       key.position.copy(key.target.position).addScaledVector(direction,11.5);
       key.color.copy(sunrise).lerp(sunWhite,THREE.MathUtils.smoothstep(altitude,.03,.55));
       if (direct<=.015) key.color.copy(blue);
       key.intensity=direct*2.34+moonIntensity;
       scene.environmentIntensity=.16+day*.19;
+      return key.castShadow;
     },
     setShadowSize(size) {
       if (key.shadow.mapSize.x===size) return;
@@ -402,12 +406,13 @@ export async function createViewer(container, url, signal, actions) {
   let shot='room';
   let active=false;
   let frame=0;
-  let renderFence=null;
+  const renderFences=[];
   let animation=0;
   let flight=null;
   let lastPortal=-1;
   let lastReflection=0;
   let lastShadow=0;
+  let shadowVisible=false;
   let lastResolutionCheck=0;
   let framesSinceResolution=0;
   let time=0;
@@ -449,34 +454,35 @@ export async function createViewer(container, url, signal, actions) {
     if (!active || frame || document.hidden) return;
     frame=requestAnimationFrame(now => {
       frame=0;
+      const animateWorld=!motionPreference.matches;
+      if (animateWorld) stepWorld(now,true);
       const continueVisit=updateVisitor(now);
       const continueSleigh=sleigh.update(now,motionPreference.matches);
       if (continueSleigh && now-lastReflection>170) { invalidateReflections();lastReflection=now; }
-      // Keep only one render in flight on slower GPUs, including reflection
-      // passes. Camera and weather state can keep advancing between frames.
-      if (renderFence) {
-        if (gpu.clientWaitSync(renderFence,0,0)===gpu.TIMEOUT_EXPIRED) {
-          overBudget=Math.min(30,overBudget+1);
-          repaint();
-          return;
-        }
-        gpu.deleteSync(renderFence);
-        if (qualityMode==='auto' && overBudget>=7 && now-lastDownshift>1150) {
-          if (adaptiveDetail!==0) {
-            adaptiveDetail=0;
-            world.setDetail(0);
-            reflectionUpdates.interval(180);
-            mirror?.getRenderTarget().setSize(384,280);
-          }
-          const nextRatio=Math.max(Math.min(.52,ratioLimit),ratio*.86);
-          if (nextRatio<ratio) {
-            ratio=nextRatio;
-            renderer.setPixelRatio(ratio);
-          }
-          lastDownshift=now;
-          overBudget=0;
-        } else if (overBudget>0) overBudget=Math.max(0,overBudget-.30);
+      // Allow one frame of overlap while keeping the GPU queue bounded.
+      while (renderFences.length && gpu.clientWaitSync(renderFences[0],0,0)!==gpu.TIMEOUT_EXPIRED) {
+        gpu.deleteSync(renderFences.shift());
       }
+      if (renderFences.length>=2) {
+        overBudget=Math.min(30,overBudget+1);
+        repaint();
+        return;
+      }
+      if (qualityMode==='auto' && overBudget>=7 && now-lastDownshift>1150) {
+        if (adaptiveDetail!==0) {
+          adaptiveDetail=0;
+          world.setDetail(0);
+          reflectionUpdates.interval(180);
+          mirror?.getRenderTarget().setSize(384,280);
+        }
+        const nextRatio=Math.max(Math.min(.46,ratioLimit),ratio*.86);
+        if (nextRatio<ratio) {
+          ratio=nextRatio;
+          renderer.setPixelRatio(ratio);
+        }
+        lastDownshift=now;
+        overBudget=0;
+      } else if (overBudget>0) overBudget=Math.max(0,overBudget-.30);
       if (qualityMode==='auto' && ratio<ratioLimit && !flight && !adjusting && now-lastResolutionCheck>12500) {
         if (overBudget===0 && framesSinceResolution>90) {
           ratio=Math.min(ratioLimit,ratio*1.06);
@@ -488,9 +494,12 @@ export async function createViewer(container, url, signal, actions) {
       fly(now);
       renderer.render(scene,visiting ? visitorView() : camera);
       framesSinceResolution++;
-      renderFence=gpu.fenceSync(gpu.SYNC_GPU_COMMANDS_COMPLETE,0);
-      if (renderFence) gpu.flush();
-      if (flight || continueVisit || continueSleigh) repaint();
+      const renderFence=gpu.fenceSync(gpu.SYNC_GPU_COMMANDS_COMPLETE,0);
+      if (renderFence) {
+        renderFences.push(renderFence);
+        gpu.flush();
+      }
+      if (animateWorld || flight || continueVisit || continueSleigh) repaint();
     });
   }
   function visitorView() {
@@ -549,15 +558,16 @@ export async function createViewer(container, url, signal, actions) {
   }
   function refreshWorld(dt,motion,immediate=false) {
     world.update(dt,motion,immediate);
-    lights.set(world.uniforms);
+    const shadows=lights.set(world.uniforms);
     world.report(actions.worldChanged);
     actions.weatherSound?.({condition:world.condition,place:world.settings.place,strike:world.strikeSerial});
     const now=performance.now();
     sleigh.setWeather(world.settings.season==='winter' && world.condition==='snow' && world.uniforms.sun.value.y<-.12,now);
-    if (immediate || now-lastShadow>3700) {
+    if (shadows && (immediate || !shadowVisible || now-lastShadow>3700)) {
       renderer.shadowMap.needsUpdate=true;
       lastShadow=now;
     }
+    shadowVisible=shadows;
     if (immediate || now-lastReflection>550) {
       invalidateReflections();
       lastReflection=now;
@@ -595,6 +605,20 @@ export async function createViewer(container, url, signal, actions) {
     if (shot==='landscape' && world.settings.place!==previousPlace) setView('landscape');
     repaint();
   }
+  function stepWorld(now,motion) {
+    const dt=previousTime ? Math.min(5,(now-previousTime)/1000) : 0;
+    previousTime=now;
+    if (motion) {
+      time+=dt;
+      const cell=Math.floor(time/.16)%portal.userData.frames;
+      if (cell!==lastPortal) {
+        for (const texture of portalTextures) texture.offset.y=cell/portal.userData.frames;
+        lastPortal=cell;
+      }
+      if (fairyLights) fairyLights.material.uniforms.time.value=time;
+    }
+    refreshWorld(dt,motion);
+  }
   function animateLights() {
     clearTimeout(animation);
     previousTime=0;
@@ -602,22 +626,11 @@ export async function createViewer(container, url, signal, actions) {
     if (motionPreference.matches && flight) { setPose(flight.to); flight=null; }
     refreshWorld(0,!motionPreference.matches,true);
     repaint();
-    if (!active || document.hidden || motionPreference.matches && !world.settings.running) return;
+    if (!active || document.hidden || !motionPreference.matches || !world.settings.running) return;
     function tick() {
-      const now=performance.now();
-      const dt=previousTime ? Math.min(5,(now-previousTime)/1000) : 0;
-      previousTime=now;
-      const motion=!motionPreference.matches;
-      if (motion) time+=dt;
-      const cell=Math.floor(time/.16)%portal.userData.frames;
-      if (cell!==lastPortal) {
-        for (const texture of portalTextures) texture.offset.y=cell/portal.userData.frames;
-        lastPortal=cell;
-      }
-      if (fairyLights) fairyLights.material.uniforms.time.value=time;
-      refreshWorld(dt,motion);
+      stepWorld(performance.now(),false);
       repaint();
-      animation=setTimeout(tick,motion ? 16 : 400);
+      animation=setTimeout(tick,400);
     }
     tick();
   }
@@ -896,7 +909,7 @@ export async function createViewer(container, url, signal, actions) {
       document.removeEventListener('visibilitychange',animateLights);
       motionPreference.removeEventListener('change',animateLights);
       cancelAnimationFrame(frame); observer.disconnect();
-      if (renderFence && !gpu.isContextLost()) gpu.deleteSync(renderFence);
+      if (!gpu.isContextLost()) for (const fence of renderFences) gpu.deleteSync(fence);
       canvas.removeEventListener('webglcontextlost',lost);
       controls.dispose(); reflectionMap.dispose();
       if (fairyLights) {

@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>The Christmas Room | Mark Erick Serrano</title>
-  <meta name="description" content="Explore Mark Erick Serrano’s Christmas studio in 3D, inspect his modeling desk, and enter the violet portal to his projects.">
+  <title>Mark Erick’s Studio | Interactive 3D Portfolio</title>
+  <meta name="description" content="Explore Mark Erick Serrano’s 3D studio, visit his modeling desk, and follow the portal to his web projects.">
   <meta name="author" content="Mark Erick Padua Serrano">
   <meta name="theme-color" content="#202b33">
   <link rel="canonical" href="https://markerick.dev/room/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="The Christmas Room | Mark Erick Serrano">
+  <meta property="og:title" content="Mark Erick’s Studio">
   <meta property="og:description" content="Explore my 3D studio under a real-time sky with a day–night cycle and changing weather.">
   <meta property="og:url" content="https://markerick.dev/room/">
   <link rel="icon" href="../assets/images/dark-profile-BW.jpg" type="image/jpeg">
@@ -49,7 +49,7 @@
     </div>
     <header class="identity">
       <a class="back-link" href="../"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-back"/></svg> Portfolio</a>
-      <h1>The Christmas <em>room</em></h1>
+      <h1>Mark Erick’s <em>Studio</em></h1>
     </header>
     <nav class="utility" aria-label="Room tools">
       <details class="disclosure" id="guide" hidden>
@@ -115,16 +115,16 @@
       <details class="disclosure worlds" id="worlds">
         <summary class="selector" aria-label="Sky and weather">
           <span class="weather-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-sky"/></svg></span>
-          <span class="selector-copy"><small id="weather-summary">Clear</small><strong id="clock-summary">17:39</strong></span><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-chevrons"/></svg>
+          <span class="selector-copy"><small id="weather-summary">Snow</small><strong id="clock-summary">22:00</strong></span><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-chevrons"/></svg>
         </summary>
         <section class="panel world-panel" aria-labelledby="sky-heading">
           <h2 id="sky-heading">Sky &amp; weather</h2>
           <div class="sky-settings">
             <div class="clock-heading">
-              <label for="studio-time">Studio time</label><output id="studio-time-value" for="studio-time">17:39</output>
+              <label for="studio-time">Studio time</label><output id="studio-time-value" for="studio-time">22:00</output>
               <button class="text-button" id="toggle-clock" type="button">Pause</button>
             </div>
-            <input id="studio-time" type="range" min="0" max="1439" value="1059" step="1" aria-valuetext="17:39">
+            <input id="studio-time" type="range" min="0" max="1439" value="1320" step="1" aria-valuetext="22:00">
             <div class="clock-shortcuts" role="group" aria-label="Time presets">
               <button type="button" data-hour="sunrise">Sunrise</button>
               <button type="button" data-hour="12">Noon</button>
@@ -134,14 +134,14 @@
             <label class="place-control">Place<select id="studio-place">
               <option value="lake">Cedar Lake</option>
               <option value="coast">Silver Coast</option>
-              <option value="ocean">Open Ocean</option>
+              <option value="ocean" selected>Open Ocean</option>
             </select></label>
             <div class="climate-controls">
               <label>Season<select id="studio-season">
                 <option value="winter">Winter</option>
-                <option value="spring">Spring</option>
+                <option value="spring" selected>Spring</option>
                 <option value="summer">Summer</option>
-                <option value="autumn" selected>Autumn</option>
+                <option value="autumn">Autumn</option>
               </select></label>
               <label>Weather<select id="studio-weather">
                 <option value="auto">Automatic</option>
@@ -151,7 +151,7 @@
                 <option value="rain">Rain</option>
                 <option value="heavy">Heavy rain</option>
                 <option value="storm">Thunderstorm</option>
-                <option value="snow">Snow</option>
+                <option value="snow" selected>Snow</option>
               </select></label>
             </div>
             <label class="guides-toggle"><input type="checkbox" id="zodiac-guides" checked> Zodiac guides at night</label>
