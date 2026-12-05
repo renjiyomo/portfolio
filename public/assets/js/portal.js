@@ -2,15 +2,15 @@ const circle = Math.PI * 2;
 const clamp = value => Math.min(1, Math.max(0, value));
 const smooth = value => value * value * (3 - 2 * value);
 
-export function createPortal({ mode = 'light', duration, cover } = {}) {
-  const root = document.documentElement;
-  const width = root.clientWidth;
-  const height = root.clientHeight;
+export function createPortal({ mode = 'light', duration, cover, stage = document.documentElement, origin } = {}) {
+  const width = stage.clientWidth;
+  const height = stage.clientHeight;
   if (!width || !height) return null;
-  const x = Math.round(width * (width > 760 ? .56 : .5));
-  const y = Math.round(height * .48);
+  const x = origin?.x ?? Math.round(width * (width > 760 ? .56 : .5));
+  const y = origin?.y ?? Math.round(height * .48);
   const reach = Math.hypot(Math.max(x, width - x), Math.max(y, height - y)) + 20;
-  const opening = Math.min(106, reach * .23);
+  const opening = origin?.radius ?? Math.min(106, reach * .23);
+  const expansionStart = origin ? 0 : .25;
   const density = Math.min(devicePixelRatio || 1, 1.25, Math.sqrt(1_850_000 / (width * height)));
   const unit = width > 620 ? 1 : .76;
   const direction = mode === 'dark' ? -1 : 1;
@@ -45,8 +45,8 @@ export function createPortal({ mode = 'light', duration, cover } = {}) {
   let resolveAnimation;
 
   function radiusAt(t) {
-    if (t < .25) return 7 + (opening - 7) * (1 - (1 - t / .25) ** 3);
-    return opening + (reach - opening) * smooth(clamp((t - .25) / .62));
+    if (t < expansionStart) return 7 + (opening - 7) * (1 - (1 - t / expansionStart) ** 3);
+    return opening + (reach - opening) * smooth(clamp((t - expansionStart) / (.87 - expansionStart)));
   }
 
   function color(rgb, opacity) {
@@ -109,7 +109,8 @@ export function createPortal({ mode = 'light', duration, cover } = {}) {
       ctx.fillStyle = cover;
       ctx.fill('evenodd');
     }
-    const intensity = smooth(clamp(t / .12)) * (1 - smooth(clamp((t - .77) / .23)));
+    const ignition = origin ? 1 : smooth(clamp(t / .12));
+    const intensity = ignition * (1 - smooth(clamp((t - .77) / .23)));
     if (!intensity) return;
     const spread = 26 * unit;
     const halo = ctx.createRadialGradient(x, y, Math.max(0, radius - spread), x, y, radius + spread);
@@ -188,10 +189,10 @@ export function createPortal({ mode = 'light', duration, cover } = {}) {
 
   const clip = radius => `circle(${radius}px at ${x}px ${y}px)`;
   const keyframes = [
-    { clipPath: clip(7), offset: 0, easing: 'cubic-bezier(.333333, 1, .666667, 1)' },
-    { clipPath: clip(opening), offset: .25, easing: 'cubic-bezier(.333333, 0, .666667, 1)' },
+    { clipPath: clip(opening), offset: expansionStart, easing: 'cubic-bezier(.333333, 0, .666667, 1)' },
     { clipPath: clip(reach), offset: .87 },
     { clipPath: clip(reach), offset: 1 },
   ];
+  if (expansionStart) keyframes.unshift({ clipPath: clip(7), offset: 0, easing: 'cubic-bezier(.333333, 1, .666667, 1)' });
   return { canvas, x, y, keyframes, play, stop };
 }

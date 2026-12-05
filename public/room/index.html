@@ -47,11 +47,10 @@
   </defs></svg>
   <main id="room" class="room">
     <div class="room-stage" id="room-stage">
-      <div id="room-viewer" hidden></div>
-      <picture class="room-preview" aria-hidden="true">
-        <source media="(max-aspect-ratio: 1/1)" srcset="../assets/room/studio-preview-mobile.webp">
-        <img src="../assets/room/studio-preview.webp" alt="" fetchpriority="high">
-      </picture>
+      <div id="room-viewer" hidden inert></div>
+      <div class="studio-loading" id="studio-loading" aria-hidden="true" hidden>
+        <span class="studio-loading__ring"></span>
+      </div>
       <span id="room-target" class="room-target" hidden></span>
     </div>
     <header class="identity">

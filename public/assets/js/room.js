@@ -4,6 +4,9 @@ import {createPortal} from './portal.js';
 const el = id => document.getElementById(id);
 const stage = el('room-stage');
 const container = el('room-viewer');
+const loadingScreen = el('studio-loading');
+const loadingRing = loadingScreen.querySelector('.studio-loading__ring');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const retry = el('room-retry');
 const status = el('room-status');
 const camera = el('room-camera');
@@ -194,57 +197,68 @@ clock.addEventListener('click',()=>setSky({running:!settings.running}));
 function showError(message) {
   closeMenus();
   visitChanged(false);
-  stage.classList.remove('scene-ready');
+  viewer?.dispose();
+  viewer=null;
   container.hidden=true;
+  container.inert=true;
+  loadingScreen.hidden=true;
   el('room-dock').hidden=true;
   el('guide').hidden=true;
   retry.hidden=false;
   status.textContent=message;
   stage.removeAttribute('aria-busy');
 }
-function showModel() {
-  container.hidden=false;
-  retry.hidden=true;
-  viewer.show();
-}
-function revealModel() {
-  stage.classList.add('scene-ready');
-  stage.removeAttribute('aria-busy');
-  el('room-dock').hidden=false;
-  el('guide').hidden=false;
-  status.textContent='';
-}
-async function enterStudio() {
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  if (motion.matches || document.hidden) return;
-  const portal = createPortal({ duration: 720, cover: '#16212b' });
+
+async function openStudioPortal(signal) {
+  if (reducedMotion.matches || document.hidden) return;
+  const frame = stage.getBoundingClientRect();
+  const ring = loadingRing.getBoundingClientRect();
+  const portal = createPortal({
+    duration: 620,
+    stage,
+    cover: getComputedStyle(stage).getPropertyValue('--studio-cover').trim(),
+    origin: {
+      x: ring.left - frame.left + ring.width / 2,
+      y: ring.top - frame.top + ring.height / 2,
+      radius: ring.width / 2,
+    },
+  });
   if (!portal) return;
   portal.canvas.className = 'studio-portal';
-  document.body.append(portal.canvas);
+  stage.append(portal.canvas);
   const stop = () => portal.stop();
   const visibilityChanged = () => { if (document.hidden) stop(); };
-  const width = document.documentElement.clientWidth;
-  const resized = () => { if (Math.abs(document.documentElement.clientWidth - width) > 32) stop(); };
+  const resized = () => {
+    if (Math.abs(stage.clientWidth - frame.width) > 32 || Math.abs(stage.clientHeight - frame.height) > 32) stop();
+  };
+  signal.addEventListener('abort', stop, { once: true });
   window.addEventListener('resize', resized, { passive: true });
-  motion.addEventListener?.('change', stop);
+  reducedMotion.addEventListener?.('change', stop);
   document.addEventListener('visibilitychange', visibilityChanged);
-  try { await portal.play(); } finally {
+  try {
+    await portal.play(() => {
+      if (loadingScreen.hidden) return;
+      loadingScreen.hidden = true;
+      status.textContent = '';
+    });
+  } finally {
     portal.canvas.remove();
+    signal.removeEventListener('abort', stop);
     window.removeEventListener('resize', resized);
-    motion.removeEventListener?.('change', stop);
+    reducedMotion.removeEventListener?.('change', stop);
     document.removeEventListener('visibilitychange', visibilityChanged);
   }
 }
-const entrance = enterStudio();
+
 el('studio-fonts').rel = 'stylesheet';
 
 async function explore(event) {
-  if (loading) return;
-  if (viewer) { showModel(); container.querySelector('canvas')?.focus({preventScroll:true}); return; }
+  if (loading || viewer) return;
   const request = new AbortController();
   loading = request;
   retry.hidden = true;
-  status.textContent = 'Opening the studio…';
+  loadingScreen.hidden = false;
+  status.textContent = 'Loading 3D studio…';
   stage.setAttribute('aria-busy','true');
   const timeout = setTimeout(() => request.abort(), 75000);
   request.signal.addEventListener('abort', () => {
@@ -252,17 +266,20 @@ async function explore(event) {
     loading = null;
     showError('The 3D room took too long to open. Retry to load the model.');
   }, {once:true});
+  let firstFrame;
+  const frameReady = new Promise(resolve => {
+    firstFrame = resolve;
+    request.signal.addEventListener('abort', resolve, { once: true });
+  });
   try {
     const {createViewer} = await import('./room-viewer.min.js');
-    // The preload downloads the model during the portal. Start WebGL after the reveal.
-    await entrance;
     request.signal.throwIfAborted();
     const avatarId=character.value;
     const instance = await createViewer(container, asset, request.signal, {
       avatarId,
       worldSettings:{...settings,hour:currentHour},
       worldChanged,
-      firstFrame: revealModel,
+      firstFrame,
       weatherSound:audio.weather,
       sleighSound:audio.sleigh,
       setCamera,visitChanged,visitPrompt,visitFeedback,visitSound:audio.visitor,
@@ -286,8 +303,10 @@ async function explore(event) {
         window.location.assign(el(name + '-link').href);
       },
       contextLost: () => {
-        viewer?.dispose();
-        viewer = null;
+        if (loading === request) {
+          loading = null;
+          request.abort();
+        }
         showError('The graphics connection was interrupted. Retry to reopen the 3D room.');
       },
     });
@@ -299,7 +318,20 @@ async function explore(event) {
     setCamera('room');
     setMode('orbit');
     visitPrompt({id:'wave',label:'Wave'});
-    showModel();
+    container.hidden = false;
+    viewer.show();
+    // The viewer signals readiness after its first GPU frame is complete.
+    await frameReady;
+    request.signal.throwIfAborted();
+    clearTimeout(timeout);
+    await openStudioPortal(request.signal);
+    request.signal.throwIfAborted();
+    loadingScreen.hidden = true;
+    container.inert = false;
+    stage.removeAttribute('aria-busy');
+    el('room-dock').hidden = false;
+    el('guide').hidden = false;
+    status.textContent = '';
     if (event) container.querySelector('canvas').focus({preventScroll:true});
   } catch {
     if (loading === request) showError('The 3D room could not open. Retry to load the model.');
