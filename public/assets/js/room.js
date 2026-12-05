@@ -1,4 +1,5 @@
 import {createRoomAudio} from './room-audio.js';
+import {createPortal} from './portal.js';
 
 const el = id => document.getElementById(id);
 const stage = el('room-stage');
@@ -193,6 +194,7 @@ clock.addEventListener('click',()=>setSky({running:!settings.running}));
 function showError(message) {
   closeMenus();
   visitChanged(false);
+  stage.classList.remove('scene-ready');
   container.hidden=true;
   el('room-dock').hidden=true;
   el('guide').hidden=true;
@@ -202,13 +204,40 @@ function showError(message) {
 }
 function showModel() {
   container.hidden=false;
-  el('room-dock').hidden=false;
-  el('guide').hidden=false;
   retry.hidden=true;
-  stage.removeAttribute('aria-busy');
-  status.textContent='';
   viewer.show();
 }
+function revealModel() {
+  stage.classList.add('scene-ready');
+  stage.removeAttribute('aria-busy');
+  el('room-dock').hidden=false;
+  el('guide').hidden=false;
+  status.textContent='';
+}
+async function enterStudio() {
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  if (motion.matches || document.hidden) return;
+  const portal = createPortal({ duration: 720, cover: '#16212b' });
+  if (!portal) return;
+  portal.canvas.className = 'studio-portal';
+  document.body.append(portal.canvas);
+  const stop = () => portal.stop();
+  const visibilityChanged = () => { if (document.hidden) stop(); };
+  const width = document.documentElement.clientWidth;
+  const resized = () => { if (Math.abs(document.documentElement.clientWidth - width) > 32) stop(); };
+  window.addEventListener('resize', resized, { passive: true });
+  motion.addEventListener?.('change', stop);
+  document.addEventListener('visibilitychange', visibilityChanged);
+  try { await portal.play(); } finally {
+    portal.canvas.remove();
+    window.removeEventListener('resize', resized);
+    motion.removeEventListener?.('change', stop);
+    document.removeEventListener('visibilitychange', visibilityChanged);
+  }
+}
+const entrance = enterStudio();
+el('studio-fonts').rel = 'stylesheet';
+
 async function explore(event) {
   if (loading) return;
   if (viewer) { showModel(); container.querySelector('canvas')?.focus({preventScroll:true}); return; }
@@ -225,12 +254,15 @@ async function explore(event) {
   }, {once:true});
   try {
     const {createViewer} = await import('./room-viewer.min.js');
+    // The preload downloads the model during the portal. Start WebGL after the reveal.
+    await entrance;
     request.signal.throwIfAborted();
     const avatarId=character.value;
     const instance = await createViewer(container, asset, request.signal, {
       avatarId,
       worldSettings:{...settings,hour:currentHour},
       worldChanged,
+      firstFrame: revealModel,
       weatherSound:audio.weather,
       sleighSound:audio.sleigh,
       setCamera,visitChanged,visitPrompt,visitFeedback,visitSound:audio.visitor,

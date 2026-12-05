@@ -248,6 +248,30 @@
   })();
 
 
+  const studioLink = document.getElementById('explore-studio');
+  if (studioLink && !navigator.connection?.saveData) {
+    function prefetchStudio() {
+      studioLink.removeEventListener('pointerenter', prefetchStudio);
+      studioLink.removeEventListener('focus', prefetchStudio);
+      const link = document.createElement('link');
+      link.rel = 'prefetch';
+      link.href = studioLink.href;
+      document.head.append(link);
+    }
+    studioLink.addEventListener('pointerenter', prefetchStudio);
+    studioLink.addEventListener('focus', prefetchStudio);
+  }
+
+  if (studioLink) {
+    const resetStudioLink = () => studioLink.removeAttribute('aria-busy');
+    studioLink.addEventListener('click', event => {
+      if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      studioLink.setAttribute('aria-busy', 'true');
+      window.setTimeout(resetStudioLink, 5000);
+    });
+    window.addEventListener('pageshow', resetStudioLink);
+  }
+
   /* ══ 05 · Modal shell ════════════════════════════════════ */
 
   var Modal = (function () {

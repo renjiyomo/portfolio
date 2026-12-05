@@ -406,6 +406,8 @@ export async function createViewer(container, url, signal, actions) {
   let shot='room';
   let active=false;
   let frame=0;
+  let firstFrame=true;
+  let drewFrame=false;
   const renderFences=[];
   let animation=0;
   let flight=null;
@@ -463,6 +465,11 @@ export async function createViewer(container, url, signal, actions) {
       while (renderFences.length && gpu.clientWaitSync(renderFences[0],0,0)!==gpu.TIMEOUT_EXPIRED) {
         gpu.deleteSync(renderFences.shift());
       }
+      if (firstFrame && drewFrame) {
+        if (renderFences.length) { repaint(); return; }
+        firstFrame=false;
+        actions.firstFrame?.();
+      }
       if (renderFences.length>=2) {
         overBudget=Math.min(30,overBudget+1);
         repaint();
@@ -493,13 +500,14 @@ export async function createViewer(container, url, signal, actions) {
       }
       fly(now);
       renderer.render(scene,visiting ? visitorView() : camera);
+      drewFrame=true;
       framesSinceResolution++;
       const renderFence=gpu.fenceSync(gpu.SYNC_GPU_COMMANDS_COMPLETE,0);
       if (renderFence) {
         renderFences.push(renderFence);
         gpu.flush();
       }
-      if (animateWorld || flight || continueVisit || continueSleigh) repaint();
+      if (firstFrame || animateWorld || flight || continueVisit || continueSleigh) repaint();
     });
   }
   function visitorView() {

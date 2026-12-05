@@ -13,9 +13,12 @@
   <meta property="og:description" content="Explore my 3D studio under a real-time sky with a day–night cycle and changing weather.">
   <meta property="og:url" content="https://markerick.dev/room/">
   <link rel="icon" href="../assets/images/dark-profile-BW.jpg" type="image/jpeg">
+  <link rel="modulepreload" href="../assets/js/portal.js">
+  <link rel="modulepreload" href="../assets/js/room-viewer.min.js" fetchpriority="low">
+  <link rel="preload" href="../assets/room/portfolio-room.glb" as="fetch" crossorigin fetchpriority="low">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap">
+  <link rel="preload" as="style" id="studio-fonts" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap">
   <link rel="stylesheet" href="../assets/css/room.css">
   <script type="module" src="../assets/js/room.js"></script>
 </head>
@@ -45,6 +48,10 @@
   <main id="room" class="room">
     <div class="room-stage" id="room-stage">
       <div id="room-viewer" hidden></div>
+      <picture class="room-preview" aria-hidden="true">
+        <source media="(max-aspect-ratio: 1/1)" srcset="../assets/room/studio-preview-mobile.webp">
+        <img src="../assets/room/studio-preview.webp" alt="" fetchpriority="high">
+      </picture>
       <span id="room-target" class="room-target" hidden></span>
     </div>
     <header class="identity">

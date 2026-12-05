@@ -2752,6 +2752,15 @@ body[data-locked="true"] { overflow: hidden; }
 
 
 
+#explore-studio[aria-busy="true"] svg {
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: studio-link-opening .55s linear infinite;
+}
+#explore-studio[aria-busy="true"] svg path { visibility: hidden; }
+@keyframes studio-link-opening { to { transform: rotate(1turn); } }
+
 /* ---- 16. REDUCED MOTION & PRINT -------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
