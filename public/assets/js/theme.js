@@ -1,115 +1,159 @@
-import { createPortal } from './portal.js';
+/* ==========================================================================
+   theme.js — light / dark controller
+   --------------------------------------------------------------------------
+   Dark is the default, unconditionally. The OS `prefers-color-scheme` hint is
+   deliberately ignored: a first-time visitor always lands in dark, and light
+   only ever appears as a stored, opted-into choice via `html.light`.
 
-/* Dark is the default. The head script restores a saved light preference. */
-(() => {
+   ========================================================================== */
+
+(function () {
   'use strict';
 
-  const root = document.documentElement;
-  const toggle = document.getElementById('theme');
-  if (!toggle) return;
+  var root = document.documentElement;
+  var btn = document.getElementById('theme');
+  var KEY = 'theme';
 
-  const themeColor = document.querySelector('meta[name="theme-color"]');
-  const key = 'theme';
-  const colors = { dark: '#0B0D0E', light: '#F4F2EC' };
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const duration = 920;
-  let mode = root.classList.contains('light') ? 'light' : 'dark';
-  let wanted = mode;
-  let active;
+  var CANVAS = { dark: '#0B0D0E', light: '#F4F2EC' };
 
-  function paint(next) {
-    const light = next === 'light';
-    const label = light ? 'Switch to dark theme' : 'Switch to light theme';
-    mode = next;
-    root.classList.toggle('light', light);
-    toggle.setAttribute('aria-checked', String(light));
-    toggle.setAttribute('aria-label', label);
-    toggle.title = label;
-    if (themeColor) themeColor.content = colors[next];
+  var DUR = 620;
+
+  var fadeTimer = 0;
+
+
+  function current() {
+    return root.classList.contains('light') ? 'light' : 'dark';
   }
 
-  function interrupt() {
-    if (!active) return;
-    active.interrupted = true;
-    active.portal?.stop();
-    active.view?.skipTransition();
+  function reduced() {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
-  async function switchTheme() {
-    if (active || wanted === mode) return;
-    const next = wanted;
-    document.dispatchEvent(new CustomEvent('portfolio:theme-change', { detail: next }));
-    if (reducedMotion.matches || document.hidden) {
-      paint(next);
+  function syncButton(mode) {
+    if (!btn) return;
+    var toLight = mode === 'dark';
+    // role="switch": checked means "light theme is on".
+    btn.setAttribute('aria-checked', String(mode === 'light'));
+    btn.setAttribute('aria-label', 'Switch to ' + (toLight ? 'light' : 'dark') + ' theme');
+    btn.title = toLight ? 'Switch to light theme' : 'Switch to dark theme';
+  }
+
+  function syncMeta(mode) {
+    var metas = document.querySelectorAll('meta[name="theme-color"]');
+    for (var i = 0; i < metas.length; i++) {
+      metas[i].setAttribute('content', CANVAS[mode]);
+      metas[i].removeAttribute('media');
+    }
+  }
+
+  function paint(mode) {
+    root.classList.toggle('light', mode === 'light');
+    syncButton(mode);
+    syncMeta(mode);
+  }
+
+  function setOrigin() {
+    var w = root.clientWidth || window.innerWidth || 1;
+    var h = root.clientHeight || window.innerHeight || 1;
+
+    var x = w - 48;
+    var y = 32;
+
+    if (btn) {
+      var box = btn.getBoundingClientRect();
+      if (box.width || box.height) {
+        x = box.left + box.width / 2;
+        y = box.top + box.height / 2;
+      }
+    }
+
+    x = Math.min(Math.max(x, 0), w);
+    y = Math.min(Math.max(y, 0), h);
+
+    var dx = Math.max(x, w - x);
+    var dy = Math.max(y, h - y);
+    var reach = Math.sqrt(dx * dx + dy * dy);
+
+    var ref = Math.sqrt(w * w + h * h) / Math.SQRT2;
+    var r = (reach / ref) * 100 + 1;
+
+    root.style.setProperty('--tx', (x / w * 100).toFixed(3) + '%');
+    root.style.setProperty('--ty', (y / h * 100).toFixed(3) + '%');
+    root.style.setProperty('--tr', r.toFixed(3) + '%');
+  }
+
+  /* ── Fallback wavefront ─────────────────────────────────── */
+  function wave(dir, tint) {
+    var el = document.createElement('div');
+    el.className = dir === 'out' ? 'sweep sweep--out' : 'sweep';
+    el.setAttribute('aria-hidden', 'true');
+    el.style.setProperty('--sweep-tint', tint);
+    document.body.appendChild(el);
+
+    window.setTimeout(function () {
+      if (el.parentNode) el.parentNode.removeChild(el);
+    }, DUR + 60);
+  }
+
+  /* ── Swap themes ──────────────────────────────────────── */
+  function apply(mode) {
+    if (reduced()) {
+      paint(mode);
       return;
     }
 
-    const run = { portal: null, view: null, reveal: null, interrupted: false };
-    active = run;
-    let finished;
-    try {
-      const portal = createPortal({ mode: next, duration });
-      run.portal = portal;
-      if (!portal) {
-        paint(next);
-        return;
+    setOrigin();
+
+    var dir = mode === 'light' ? 'in' : 'out';
+
+    root.classList.remove('sweep-in', 'sweep-out');
+
+    if (typeof document.startViewTransition === 'function') {
+      var cls = dir === 'in' ? 'sweep-in' : 'sweep-out';
+      root.classList.add(cls);
+
+      var done = function () { root.classList.remove(cls); };
+      var vt = document.startViewTransition(function () { paint(mode); });
+
+      var hush = function () {};
+      if (vt && vt.ready && vt.ready.then) vt.ready.then(hush, hush);
+      if (vt && vt.updateCallbackDone && vt.updateCallbackDone.then) {
+        vt.updateCallbackDone.then(hush, hush);
       }
 
-      portal.canvas.className = 'theme-portal';
-      document.body.append(portal.canvas);
-      if (typeof document.startViewTransition !== 'function') {
-        root.classList.add('theme-portal-fallback');
-        paint(next);
-        await portal.play();
-        return;
+      if (vt && vt.finished && typeof vt.finished.then === 'function') {
+        vt.finished.then(done, done);
+      } else {
+        window.setTimeout(done, DUR + 120);
       }
-
-      root.style.setProperty('--portal-x', portal.x + 'px');
-      root.style.setProperty('--portal-y', portal.y + 'px');
-      root.style.setProperty('--portal-radius', '0px');
-      root.style.setProperty('--portal-duration', (duration + 100) + 'ms');
-      root.classList.add('theme-portal-native');
-      run.view = document.startViewTransition(() => paint(next));
-      finished = run.view.finished.catch(() => {});
-      run.view.updateCallbackDone.catch(() => {});
-      await run.view.ready;
-      if (!run.interrupted) {
-        const start = document.timeline.currentTime;
-        const pseudoElement = '::view-transition-new(root)';
-        // Animate the clip on the snapshot instead of changing a root style every frame.
-        try {
-          run.reveal = root.animate(portal.keyframes, { duration, pseudoElement, fill: 'both' });
-          if (run.reveal.effect.pseudoElement === pseudoElement) run.reveal.startTime = start;
-          else { run.reveal.cancel(); run.reveal = null; }
-        } catch { run.reveal = null; }
-        const syncClip = run.reveal ? undefined
-          : radius => root.style.setProperty('--portal-radius', radius.toFixed(2) + 'px');
-        await Promise.race([portal.play(syncClip, start), finished]);
-      }
-      run.view.skipTransition();
-      await finished;
-    } catch {
-      run.view?.skipTransition();
-      paint(next);
-      await finished;
-    } finally {
-      run.reveal?.cancel();
-      run.portal?.stop();
-      run.portal?.canvas.remove();
-      root.classList.remove('theme-portal-native', 'theme-portal-fallback');
-      for (const name of ['x', 'y', 'radius', 'duration']) root.style.removeProperty('--portal-' + name);
-      active = null;
-      switchTheme();
+      return;
     }
+
+    root.classList.add('theming');
+    paint(mode);
+    wave(dir, CANVAS.light);
+
+    window.clearTimeout(fadeTimer);
+    fadeTimer = window.setTimeout(function () {
+      root.classList.remove('theming');
+    }, DUR);
+
   }
 
-  paint(mode);
-  toggle.addEventListener('click', () => {
-    wanted = wanted === 'light' ? 'dark' : 'light';
-    try { localStorage.setItem(key, wanted); } catch { /* Session only. */ }
-    switchTheme();
-  });
-  window.addEventListener('resize', interrupt, { passive: true });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) interrupt(); });
-  reducedMotion.addEventListener?.('change', ({ matches }) => { if (matches) interrupt(); });
+  function set(mode) {
+    apply(mode);
+    try { localStorage.setItem(KEY, mode); } catch (e) { /* private mode */ }
+  }
+
+  /* ── Wire up ──────────────────────────────────────────── */
+  // Sync the toggle to whatever the head script decided.
+  syncButton(current());
+  syncMeta(current());
+
+  if (btn) {
+    btn.addEventListener('click', function () {
+      set(current() === 'light' ? 'dark' : 'light');
+    });
+  }
+
 })();

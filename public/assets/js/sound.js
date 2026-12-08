@@ -427,9 +427,16 @@ window.SFX = (function () {
     });
   });
 
-  document.addEventListener('portfolio:theme-change', function (event) {
-    play(event.detail === 'light' ? 'themeToLight' : 'themeToDark');
-  });
+  (function themeVoice() {
+    var btn = document.getElementById('theme');
+    if (!btn) return;
+
+    btn.addEventListener('click', function () {
+      var goingLight = !document.documentElement.classList.contains('light');
+      play(goingLight ? 'themeToLight' : 'themeToDark');
+    });
+  })();
+
 
   return {
     play: play,

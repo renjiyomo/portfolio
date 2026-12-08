@@ -74,6 +74,12 @@
 
   --ease-out:  cubic-bezier(.16, 1, .3, 1);
   --ease-soft: cubic-bezier(.4, 0, .2, 1);
+  --ease-sweep: cubic-bezier(.4, 0, .22, 1);
+  --sweep-dur: 620ms;
+
+  --tx: 92%;
+  --ty: 3%;
+  --tr: 150%;
 }
 
 
@@ -2702,52 +2708,65 @@ body[data-locked="true"] { overflow: hidden; }
 .rv[data-d="5"] { transition-delay: .35s; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .theme-portal {
-    position: fixed;
-    z-index: 300;
-    inset: 0;
-    display: block;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-  }
-
-  html.theme-portal-native .theme-portal { view-transition-name: theme-portal; }
-  html.theme-portal-native::view-transition { pointer-events: none; }
-  html.theme-portal-native::view-transition-group(root) {
-    animation: keep-portal-open var(--portal-duration) linear;
-  }
-
-  html.theme-portal-native::view-transition-old(root),
-  html.theme-portal-native::view-transition-new(root),
-  html.theme-portal-native::view-transition-new(theme-portal) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
     animation: none;
     mix-blend-mode: normal;
   }
 
-  html.theme-portal-native::view-transition-new(root) {
+  html.sweep-in::view-transition-new(root) {
     z-index: 1;
-    clip-path: circle(var(--portal-radius) at var(--portal-x) var(--portal-y));
+    animation: sweep-open var(--sweep-dur) var(--ease-sweep) both;
   }
 
-  html.theme-portal-native::view-transition-group(theme-portal) {
-    z-index: 2;
-    animation: none;
-  }
-
-  html.theme-portal-native::view-transition-old(theme-portal) { display: none; }
-
-  .theme-portal-fallback,
-  .theme-portal-fallback *,
-  .theme-portal-fallback *::before,
-  .theme-portal-fallback *::after {
-    transition: background-color 420ms ease, border-color 420ms ease,
-      color 420ms ease, fill 420ms ease, stroke 420ms ease !important;
+  html.sweep-out::view-transition-old(root) {
+    z-index: 1;
+    animation: sweep-shut var(--sweep-dur) var(--ease-sweep) both;
   }
 }
 
-@keyframes keep-portal-open {
-  from, to { opacity: 1; }
+@keyframes sweep-open {
+  from { clip-path: circle(0%        at var(--tx) var(--ty)); }
+  to   { clip-path: circle(var(--tr) at var(--tx) var(--ty)); }
+}
+
+@keyframes sweep-shut {
+  from { clip-path: circle(var(--tr) at var(--tx) var(--ty)); }
+  to   { clip-path: circle(0%        at var(--tx) var(--ty)); }
+}
+
+html.theming,
+html.theming *,
+html.theming *::before,
+html.theming *::after {
+  transition:
+    background-color var(--sweep-dur) var(--ease-sweep),
+    border-color     var(--sweep-dur) var(--ease-sweep),
+    color            var(--sweep-dur) var(--ease-sweep),
+    fill             var(--sweep-dur) var(--ease-sweep),
+    box-shadow       var(--sweep-dur) var(--ease-sweep) !important;
+}
+
+.sweep {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--tx) var(--ty),
+              var(--sweep-tint, var(--canvas)) 40%, transparent 72%);
+  animation: sweep-wave var(--sweep-dur) var(--ease-sweep) both;
+}
+
+.sweep--out { animation-name: sweep-wave-back; }
+
+@keyframes sweep-wave {
+  from { opacity: .55; clip-path: circle(0%        at var(--tx) var(--ty)); }
+  to   { opacity: 0;   clip-path: circle(var(--tr) at var(--tx) var(--ty)); }
+}
+
+@keyframes sweep-wave-back {
+  from { opacity: 0;   clip-path: circle(var(--tr) at var(--tx) var(--ty)); }
+  to   { opacity: .55; clip-path: circle(0%        at var(--tx) var(--ty)); }
 }
 
 
